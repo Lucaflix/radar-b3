@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1017">
+  <meta name="description" content="Acompanhe cotações e compare ações da B3 por valuation, proventos e preço por ação.">
+  <title>Radar B3 — oportunidades com contexto</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1017;
+      --panel: #111923;
+      --panel-raised: #151f2b;
+      --line: #222e3b;
+      --line-soft: #1b2632;
+      --text: #e9f0f5;
+      --muted: #8493a2;
+      --faint: #586777;
+      --green: #70e1a1;
+      --green-bg: #142b22;
+      --red: #ff8a8a;
+      --amber: #f3c878;
+      --blue: #84baff;
+      --radius: 14px;
+      font-family: "DM Sans", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: var(--bg); }
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    .app-shell { display: grid; grid-template-columns: 238px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; padding: 27px 16px 18px;
+      border-right: 1px solid var(--line-soft); background: #0d131b;
+      display: flex; flex-direction: column; z-index: 3;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 10px 31px; }
+    .brand-mark {
+      width: 35px; height: 35px; border-radius: 11px; display: grid; place-items: center;
+      background: #183728; color: var(--green);
+    }
+    .brand-mark svg { width: 19px; height: 19px; }
+    .brand-name { font: 800 17px Manrope, sans-serif; letter-spacing: -.5px; }
+    .brand-name span { color: var(--green); }
+    .side-label { margin: 0 11px 9px; color: #647384; font: 500 10px "DM Mono", monospace; letter-spacing: 1.2px; text-transform: uppercase; }
+    .nav { display: grid; gap: 4px; }
+    .nav button {
+      display: flex; gap: 12px; align-items: center; width: 100%; padding: 11px 12px;
+      text-align: left; border: 1px solid transparent; border-radius: 9px;
+      background: transparent; color: #9cabb9; cursor: pointer; font-size: 13px;
+      transition: .18s ease;
+    }
+    .nav button svg { width: 17px; height: 17px; color: #718193; }
+    .nav button:hover { color: var(--text); background: #141d27; }
+    .nav button.active { color: #dff9e9; border-color: #244234; background: #172920; }
+    .nav button.active svg { color: var(--green); }
+    .nav-count { margin-left: auto; font: 11px "DM Mono", monospace; color: #93a2b1; }
+    .sidebar-bottom { margin-top: auto; }
+    .source-mini {
+      padding: 13px 12px; border: 1px solid var(--line); border-radius: 11px;
+      background: #111923; margin: 0 2px 12px;
+    }
+    .source-mini-head { display: flex; gap: 8px; align-items: center; color: #b7c4ce; font-size: 11px; font-weight: 600; }
+    .demo-dot { width: 7px; height: 7px; border-radius: 100%; background: var(--amber); box-shadow: 0 0 0 3px #f3c87818; }
+    .source-mini p { margin: 8px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .profile { display: flex; align-items: center; gap: 10px; padding: 13px 9px 0; border-top: 1px solid var(--line-soft); }
+    .avatar { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: #243648; color: #c4d6e5; font-size: 11px; font-weight: 700; }
+    .profile-name { font-size: 11px; font-weight: 600; }
+    .profile-caption { margin-top: 2px; color: var(--muted); font-size: 10px; }
+    .main { min-width: 0; max-width: 1600px; width: 100%; margin: 0 auto; padding: 0 36px 48px; }
+    .topbar { height: 74px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line-soft); }
+    .crumb { color: #8392a1; font-size: 12px; }
+    .crumb strong { color: #dce5eb; font-weight: 600; }
+    .top-actions { display: flex; align-items: center; gap: 9px; }
+    .market-state { display: flex; gap: 7px; align-items: center; margin-right: 8px; color: #9dabba; font-size: 11px; }
+    .market-state .demo-dot { width: 6px; height: 6px; }
+    .icon-button {
+      width: 35px; height: 35px; display: grid; place-items: center; border: 1px solid var(--line);
+      border-radius: 9px; background: #111923; color: #a7b5c2; cursor: pointer;
+    }
+    .icon-button:hover { color: var(--text); border-color: #3a4b5c; }
+    .icon-button svg { width: 16px; height: 16px; }
+    .connect-button {
+      display: inline-flex; gap: 8px; align-items: center; padding: 9px 12px; border: 1px solid #34503e;
+      border-radius: 9px; background: #172920; color: #b9f1ce; cursor: pointer; font-size: 11px; font-weight: 600;
+    }
+    .connect-button:hover { background: #1d3628; }
+    .connect-button svg { width: 14px; height: 14px; }
+    .page-intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding: 32px 0 23px; }
+    .eyebrow { margin-bottom: 8px; color: var(--green); font: 500 10px "DM Mono", monospace; letter-spacing: 1.1px; text-transform: uppercase; }
+    h1 { margin: 0; font: 700 clamp(24px, 3vw, 31px)/1.2 Manrope, sans-serif; letter-spacing: -.9px; }
+    .intro-sub { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+    .date-pill { white-space: nowrap; padding: 8px 10px; color: #8998a7; border: 1px solid var(--line); border-radius: 8px; font: 10px "DM Mono", monospace; }
+    .demo-banner {
+      display: flex; gap: 10px; align-items: flex-start; padding: 11px 13px; margin-bottom: 17px;
+      border: 1px solid #493c25; border-radius: 10px; background: #221d14; color: #e2c58f;
+      font-size: 11px; line-height: 1.55;
+    }
+    .demo-banner svg { flex: 0 0 auto; width: 15px; height: 15px; margin-top: 1px; }
+    .demo-banner strong { color: #f0d7a4; }
+    .demo-banner button { padding: 0; border: 0; background: none; color: #f3d294; text-decoration: underline; cursor: pointer; font-size: inherit; }
+    .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 15px; }
+    .summary-card { min-height: 119px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+    .summary-top { display: flex; justify-content: space-between; gap: 8px; color: #9ba9b6; font-size: 11px; }
+    .summary-icon { width: 27px; height: 27px; display: grid; place-items: center; border: 1px solid #293744; border-radius: 8px; color: #93a9b8; }
+    .summary-icon svg { width: 14px; height: 14px; }
+    .summary-value { margin-top: 10px; font: 700 24px Manrope, sans-serif; letter-spacing: -.7px; }
+    .summary-foot { display: flex; gap: 6px; align-items: center; margin-top: 3px; color: #81909e; font-size: 10px; }
+    .summary-foot .positive { color: var(--green); }
+    .summary-foot .accent { color: var(--blue); }
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(250px, .9fr); gap: 14px; align-items: stretch; margin-bottom: 15px; }
+    .panel { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+    .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 17px 18px 0; }
+    .panel-title { margin: 0; font: 600 13px Manrope, sans-serif; }
+    .panel-caption { margin: 5px 0 0; color: var(--muted); font-size: 10px; }
+    .period-select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; outline: 0; background: #121b25; color: #aab8c5; font-size: 10px; }
+    .history-panel { margin-bottom: 15px; }
+    .history-heading { align-items: center; padding-bottom: 14px; }
+    .history-controls { display: flex; gap: 7px; align-items: center; }
+    .history-select { padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; outline: 0; background: #121b25; color: #c1ccd5; font-size: 10px; }
+    .history-comparison { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 10px; align-items: center; padding: 0 18px 14px; }
+    .history-metric { min-width: 0; padding: 12px 13px; border: 1px solid var(--line-soft); border-radius: 9px; background: #131d27; }
+    .history-metric-label { color: #8795a3; font-size: 9px; }
+    .history-metric-value { margin-top: 5px; color: #e9f1f5; font: 700 18px Manrope, sans-serif; letter-spacing: -.3px; }
+    .history-metric-caption { margin-top: 3px; color: #71808e; font-size: 9px; }
+    .history-arrow { color: #71808e; font-size: 15px; }
+    .history-delta { min-width: 105px; text-align: right; }
+    .history-delta strong { display: block; color: var(--green); font: 700 17px Manrope, sans-serif; }
+    .history-delta strong.negative { color: var(--red); }
+    .history-delta span { display: block; margin-top: 4px; color: #82909d; font-size: 9px; }
+    .history-chart-wrap { padding: 4px 18px 0; }
+    .history-chart { display: block; width: 100%; height: 190px; overflow: visible; }
+    .history-grid line { stroke: #24313d; stroke-dasharray: 3 5; }
+    .history-axis { fill: #71808e; font: 9px "DM Mono", monospace; }
+    .history-area { fill: url(#historyFill); }
+    .history-line { fill: none; stroke: #70e1a1; stroke-width: 2; vector-effect: non-scaling-stroke; }
+    .history-point { fill: #70e1a1; stroke: #14271e; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+    .history-now { fill: #f3c878; stroke: #332918; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+    .history-note { padding: 9px 18px 15px; color: #788794; font-size: 9px; line-height: 1.5; }
+    .history-price-comparison { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 11px 18px; border-top: 1px solid var(--line-soft); color: #a4b1bc; font-size: 10px; }
+    .history-price-comparison strong { color: #e7eef3; font: 600 10px "DM Mono", monospace; }
+    .history-price-comparison .history-price-change { margin-left: auto; color: var(--green); font: 600 10px "DM Mono", monospace; }
+    .history-empty { display: grid; place-items: center; min-height: 165px; padding: 22px; color: #8493a2; text-align: center; font-size: 11px; }
+    .calculator-panel { margin-bottom: 15px; }
+    .calculator-layout { display: grid; grid-template-columns: minmax(190px, .75fr) minmax(0, 1.7fr); gap: 14px; padding: 17px 18px 13px; }
+    .calculator-inputs { display: grid; grid-template-columns: 1fr; gap: 10px; align-content: start; }
+    .calc-label { display: block; margin-bottom: 5px; color: #a4b1bc; font-size: 10px; font-weight: 600; }
+    .calc-select, .calc-number { width: 100%; padding: 9px 10px; outline: 0; border: 1px solid var(--line); border-radius: 8px; background: #101822; color: var(--text); font-size: 11px; }
+    .calc-select:focus, .calc-number:focus { border-color: #536b5b; }
+    .calc-price-hint { margin: -4px 0 0; color: #758492; font-size: 9px; line-height: 1.45; }
+    .calculator-results { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .calc-result { min-width: 0; padding: 12px; border: 1px solid var(--line-soft); border-radius: 9px; background: #131d27; }
+    .calc-result-label { min-height: 25px; color: #8998a5; font-size: 9px; line-height: 1.4; }
+    .calc-result-value { overflow: hidden; margin-top: 6px; color: #e8f1f5; font: 700 16px Manrope, sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+    .calc-result.highlight .calc-result-value { color: var(--green); }
+    .calc-note { padding: 0 18px 15px; color: #788794; font-size: 9px; line-height: 1.55; }
+    .chart-area { position: relative; height: 180px; padding: 12px 17px 3px; }
+    .chart-area svg { width: 100%; height: 100%; overflow: visible; }
+    .chart-grid line { stroke: #24313d; stroke-dasharray: 3 5; }
+    .chart-axis { fill: #697887; font: 9px "DM Mono", monospace; }
+    .chart-fill { fill: url(#chartFill); }
+    .chart-line { fill: none; stroke: #72dfa0; stroke-width: 2; vector-effect: non-scaling-stroke; }
+    .chart-dot { fill: #72dfa0; stroke: #14271e; stroke-width: 3; vector-effect: non-scaling-stroke; }
+    .chart-foot { display: flex; align-items: center; justify-content: space-between; padding: 0 18px 14px; color: #8392a0; font-size: 9px; }
+    .legend { display: flex; gap: 7px; align-items: center; }
+    .legend span { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+    .chart-illustrative { color: #d1ae6d; font: 9px "DM Mono", monospace; }
+    .market-snapshot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 18px; }
+    .snapshot-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; border: 1px solid var(--line-soft); border-radius: 9px; background: #131d27; }
+    .snapshot-id { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .snapshot-ticker { color: #e6edf2; font: 600 10px "DM Mono", monospace; }
+    .snapshot-company { overflow: hidden; max-width: 115px; margin-top: 3px; color: #81909e; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+    .snapshot-price { text-align: right; color: #eef4f7; font: 500 10px "DM Mono", monospace; }
+    .snapshot-change { margin-top: 3px; text-align: right; font: 9px "DM Mono", monospace; }
+    .snapshot-placeholder { grid-column: 1 / -1; padding: 28px 8px; color: #8493a2; text-align: center; font-size: 11px; }
+    .market-state.online .demo-dot { background: var(--green); box-shadow: 0 0 0 3px #70e1a118; }
+    .market-state.offline .demo-dot { background: var(--red); box-shadow: 0 0 0 3px #ff8a8a18; }
+    .add-symbol-form { display: flex; gap: 4px; }
+    .add-symbol-form .ticker-input { width: 118px; padding-left: 9px; text-transform: uppercase; }
+    .add-symbol-button { width: 29px; height: 29px; flex: none; padding: 0; border: 1px solid #34503e; border-radius: 7px; background: #172920; color: #b9f1ce; cursor: pointer; font-size: 17px; line-height: 1; }
+    .add-symbol-button:hover { background: #1d3628; }
+    .insight-panel { padding-bottom: 14px; }
+    .insight-content { display: grid; gap: 7px; padding: 16px 15px 0; }
+    .insight-row { display: grid; grid-template-columns: 29px minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 9px; border: 1px solid var(--line-soft); border-radius: 10px; background: #131d27; }
+    .ticker-logo { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: #203328; color: #a6e5bd; font: 700 9px "DM Mono", monospace; }
+    .insight-name { overflow: hidden; color: #dbe4eb; font-size: 10px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+    .insight-type { margin-top: 3px; color: #8291a0; font-size: 9px; }
+    .insight-value { text-align: right; color: var(--green); font: 600 11px "DM Mono", monospace; }
+    .insight-value small { display: block; margin-top: 3px; color: #81909e; font: 9px "DM Sans", sans-serif; }
+    .table-panel { overflow: hidden; }
+    .table-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 17px 18px 14px; }
+    .table-tabs { display: flex; gap: 4px; align-items: center; }
+    .table-tab { padding: 7px 10px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: #8e9ba8; cursor: pointer; font-size: 10px; }
+    .table-tab.active { border-color: #2a3a47; background: #1a2631; color: #d9e3eb; }
+    .table-tools { display: flex; gap: 7px; align-items: center; }
+    .search-wrap { position: relative; }
+    .search-wrap svg { position: absolute; top: 8px; left: 9px; width: 14px; height: 14px; color: #7d8c99; pointer-events: none; }
+    .search-input { width: 155px; padding: 7px 8px 7px 29px; outline: 0; border: 1px solid var(--line); border-radius: 7px; background: #101822; color: var(--text); font-size: 10px; }
+    .search-input:focus { border-color: #536b5b; }
+    .filter-select { max-width: 130px; padding: 7px 8px; outline: 0; border: 1px solid var(--line); border-radius: 7px; background: #101822; color: #aab7c3; font-size: 10px; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
+    thead { background: #121a24; }
+    th { padding: 10px 13px; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); color: #71808e; font: 9px "DM Mono", monospace; letter-spacing: .3px; text-transform: uppercase; }
+    th:first-child, td:first-child { padding-left: 18px; }
+    th button { padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; text-transform: inherit; }
+    th button:hover { color: #c9d5de; }
+    td { padding: 12px 13px; border-bottom: 1px solid #1d2833; color: #d3dde5; font-size: 10px; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: #141e28; }
+    .stock-cell { display: flex; gap: 9px; align-items: center; min-width: 146px; }
+    .stock-monogram { width: 30px; height: 30px; display: grid; place-items: center; flex: none; border: 1px solid #2b3a47; border-radius: 8px; background: #18232d; color: #c1d5e0; font: 600 9px "DM Mono", monospace; }
+    .stock-code { color: #edf3f7; font: 600 10px "DM Mono", monospace; }
+    .stock-company { margin-top: 3px; color: #7e8d9a; font-size: 9px; }
+    .mono { font-family: "DM Mono", monospace; }
+    .price { color: #e8eef2; font: 500 10px "DM Mono", monospace; }
+    .change { margin-top: 3px; font: 9px "DM Mono", monospace; }
+    .up { color: var(--green); }
+    .down { color: var(--red); }
+    .tag { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; border-radius: 5px; background: #182d22; color: #9de0b4; font: 9px "DM Mono", monospace; }
+    .tag.blue { color: #a4caff; background: #1a2939; }
+    .tag.amber { color: #e7c77f; background: #302719; }
+    .star-btn { width: 27px; height: 27px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; color: #697a88; cursor: pointer; font-size: 15px; }
+    .star-btn:hover, .star-btn.saved { color: #eacb7b; background: #2a261c; }
+    .empty-state { padding: 34px 15px; color: #8998a5; text-align: center; font-size: 11px; }
+    .table-foot { display: flex; justify-content: space-between; gap: 10px; padding: 11px 18px; border-top: 1px solid var(--line-soft); color: #758492; font-size: 9px; }
+    .foot-note { display: flex; gap: 6px; align-items: center; }
+    .foot-note svg { width: 12px; height: 12px; color: #d3ad63; }
+    .bottom-note { display: flex; justify-content: space-between; gap: 15px; margin-top: 13px; color: #657483; font-size: 9px; line-height: 1.55; }
+    .bottom-note a { color: #90aa98; text-decoration: none; cursor: pointer; }
+    .bottom-note a:hover { text-decoration: underline; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 20px; background: #05080dbd; backdrop-filter: blur(5px); }
+    .modal-backdrop[hidden] { display: none; }
+    .modal { width: min(475px, 100%); padding: 23px; border: 1px solid #32404d; border-radius: 16px; background: #121b25; box-shadow: 0 24px 80px #0008; }
+    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; }
+    .modal h2 { margin: 0; font: 700 17px Manrope, sans-serif; }
+    .modal p { color: #9ba9b6; font-size: 11px; line-height: 1.65; }
+    .modal-close { width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 7px; background: #18232d; color: #a7b4bf; cursor: pointer; }
+    .modal-close svg { width: 14px; height: 14px; }
+    .modal-callout { padding: 12px; border: 1px solid #493c25; border-radius: 9px; background: #221d14; color: #dfc58e; font-size: 10px; line-height: 1.6; }
+    .modal-list { display: grid; gap: 10px; padding: 0; margin: 16px 0; list-style: none; }
+    .modal-list li { display: grid; grid-template-columns: 21px 1fr; gap: 8px; color: #bbc7d0; font-size: 10px; line-height: 1.55; }
+    .list-number { width: 19px; height: 19px; display: grid; place-items: center; border-radius: 6px; background: #1e3026; color: var(--green); font: 10px "DM Mono", monospace; }
+    .modal-ok { width: 100%; padding: 10px; border: 1px solid #34503e; border-radius: 8px; background: #1b3024; color: #c0ebd0; cursor: pointer; font-size: 11px; font-weight: 600; }
+    .toast { position: fixed; right: 20px; bottom: 20px; z-index: 12; max-width: min(380px, calc(100vw - 40px)); padding: 11px 14px; border: 1px solid #34463a; border-radius: 9px; background: #17251d; color: #caecd5; box-shadow: 0 10px 30px #0006; font-size: 11px; }
+    .toast[hidden] { display: none; }
+    @media (max-width: 1080px) {
+      .main { padding-right: 23px; padding-left: 23px; }
+      .app-shell { grid-template-columns: 205px minmax(0, 1fr); }
+      .content-grid { grid-template-columns: minmax(0, 1.5fr) minmax(235px, .9fr); }
+      .summary-grid { gap: 9px; }
+      .summary-card { padding: 13px; }
+      .table-toolbar { align-items: flex-start; flex-direction: column; }
+      .table-tools { width: 100%; flex-wrap: wrap; }
+      .search-input { width: 100%; }
+      .search-wrap { flex: 1; }
+      .add-symbol-form .ticker-input { width: 110px; }
+    }
+    @media (max-width: 760px) {
+      .app-shell { display: block; }
+      .sidebar { position: fixed; inset: auto 0 0; width: auto; height: 64px; padding: 5px 8px max(5px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); border-right: 0; background: #0d131bf5; backdrop-filter: blur(16px); }
+      .brand, .side-label, .sidebar-bottom { display: none; }
+      .nav { height: 100%; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+      .nav button { justify-content: center; flex-direction: column; gap: 3px; padding: 5px 2px; font-size: 9px; }
+      .nav button svg { width: 17px; height: 17px; }
+      .nav-count { display: none; }
+      .main { padding: 0 16px 88px; }
+      .topbar { height: 59px; }
+      .market-state { font-size: 0; margin-right: 0; }
+      .market-state .demo-dot { width: 7px; height: 7px; }
+      .top-actions { gap: 6px; }
+      .connect-button { padding: 8px; font-size: 10px; }
+      .connect-button .connect-label { display: none; }
+      .page-intro { padding: 24px 0 18px; align-items: flex-start; flex-direction: column; gap: 10px; }
+      .date-pill { font-size: 9px; }
+      .summary-grid { grid-template-columns: repeat(2, 1fr); gap: 9px; }
+      .summary-card { min-height: 108px; padding: 12px; }
+      .summary-value { font-size: 22px; }
+      .summary-top { font-size: 10px; }
+      .content-grid { grid-template-columns: 1fr; }
+      .chart-area { height: 170px; }
+      .history-comparison { grid-template-columns: 1fr auto 1fr; gap: 7px; padding: 0 13px 12px; }
+      .history-delta { grid-column: 1 / -1; text-align: left; }
+      .history-delta strong, .history-delta span { display: inline-block; margin-right: 6px; }
+      .history-heading { align-items: flex-start; flex-direction: column; }
+      .history-chart-wrap { padding: 4px 10px 0; }
+      .history-chart { height: 165px; }
+      .history-note { padding: 8px 13px 12px; }
+      .history-price-comparison { padding: 10px 13px; }
+      .calculator-layout { grid-template-columns: 1fr; padding: 13px; }
+      .calculator-inputs { grid-template-columns: 1fr 1fr; }
+      .calc-price-hint { grid-column: 1 / -1; }
+      .calculator-results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .calc-note { padding: 0 13px 13px; }
+      .market-snapshot { padding: 13px; gap: 6px; }
+      .snapshot-item { padding: 9px; }
+      .insight-content { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .insight-row { grid-template-columns: 27px minmax(0, 1fr); }
+      .insight-value { grid-column: 2; text-align: left; }
+      .insight-value small { display: inline; margin-left: 4px; }
+      .table-toolbar { gap: 10px; padding: 13px; }
+      .table-tabs { width: 100%; overflow-x: auto; }
+      .table-tab { flex: none; padding: 7px 8px; }
+      .table-tools { gap: 5px; }
+      .add-symbol-form .ticker-input { width: 98px; }
+      .filter-select { max-width: 115px; }
+      th { padding: 9px 10px; }
+      td { padding: 10px; }
+      th:first-child, td:first-child { padding-left: 13px; }
+      .bottom-note { flex-direction: column; }
+      .table-foot { padding: 10px 13px; }
+    }
+    @media (max-width: 420px) {
+      .intro-sub { max-width: 270px; line-height: 1.55; }
+      .demo-banner { font-size: 10px; }
+      .summary-foot { font-size: 9px; }
+      .insight-content { grid-template-columns: 1fr; }
+      .insight-row { grid-template-columns: 29px minmax(0, 1fr) auto; }
+      .insight-value { grid-column: auto; text-align: right; }
+      .insight-value small { display: block; margin-left: 0; }
+      .filter-select { max-width: 102px; font-size: 9px; }
+      .search-input { font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Navegação principal">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17.5 9 11l4 4 8-9"/><path d="M15 6h6v6"/></svg>
+        </div>
+        <div class="brand-name">radar<span>.</span>b3</div>
+      </div>
+      <p class="side-label">Mercado</p>
+      <nav class="nav">
+        <button class="active" data-view="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="11" width="7" height="10" rx="2"/><rect x="3" y="14" width="8" height="7" rx="2"/></svg>Visão geral</button>
+        <button data-view="multiple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 13 13 20a2 2 0 0 1-3 0L3 13V4h9l8 8a1 1 0 0 1 0 1Z"/><circle cx="8" cy="8" r="1"/></svg>Preço e lucro <span class="nav-count" id="multipleCount">—</span></button>
+        <button data-view="dividends"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3v18M17 7.5c0-1.7-2.2-3-5-3s-5 1.3-5 3 2 2.7 5 3.2 5 1.5 5 3.3-2.2 3-5 3-5-1.3-5-3"/></svg>Dividendos</button>
+        <button data-view="watchlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg>Minha lista <span class="nav-count" id="watchCount">0</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="source-mini">
+          <div class="source-mini-head"><span class="demo-dot"></span>Fonte brapi.dev</div>
+          <p id="sidebarSource">Cotações consultadas pelo servidor local.</p>
+        </div>
+        <div class="profile"><div class="avatar">RB</div><div><div class="profile-name">Meu radar</div><div class="profile-caption">Mercado brasileiro</div></div></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="crumb">Mercado brasileiro <span aria-hidden="true">/</span> <strong id="crumbTitle">Visão geral</strong></div>
+        <div class="top-actions">
+          <div class="market-state" id="marketState"><span class="demo-dot"></span><span id="marketStateText">Conectando à fonte</span></div>
+          <button class="icon-button" id="criteriaButton" aria-label="Ver critérios" title="Critérios e metodologia">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.8 9a2.3 2.3 0 1 1 3.8 1.7c-1 .9-1.6 1.2-1.6 2.8M12 17h.01"/></svg>
+          </button>
+          <button class="connect-button" id="connectButton">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12h8M12 8l4 4-4 4"/><path d="M20 12a8 8 0 1 1-2.3-5.7"/></svg>
+            <span class="connect-label">Atualizar cotações</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="page-intro">
+        <div>
+          <div class="eyebrow">Seu radar de oportunidades</div>
+          <h1 id="pageTitle">Acompanhe o mercado. Compare os indicadores.</h1>
+          <p class="intro-sub">Cotações consultadas na brapi.dev, com múltiplos, proventos e preço por ação.</p>
+        </div>
+        <div class="date-pill" id="clock">AGUARDANDO COTAÇÕES</div>
+      </section>
+
+      <div class="demo-banner" id="statusBanner" role="status">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4m0 4h.01M10.3 3.9 2.8 17.2A2 2 0 0 0 4.5 20h15a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+        <div><strong id="statusTitle">Conectando fonte de dados…</strong> <span id="statusMessage">Consulte cotações e indicadores atualizados pelo provedor.</span> <button class="inline-link" id="setupButton">Configurar mais ações.</button></div>
+      </div>
+
+      <section class="summary-grid" aria-label="Resumo do mercado">
+        <article class="summary-card">
+          <div class="summary-top"><span>Ações carregadas</span><span class="summary-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 19V5m0 14h17M8 15l4-5 3 3 5-7"/></svg></span></div>
+          <div class="summary-value" id="assetTotal">—</div>
+          <div class="summary-foot">da sua lista acompanhada</div>
+        </article>
+        <article class="summary-card">
+          <div class="summary-top"><span>Menor preço/lucro</span><span class="summary-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 16 6-6 4 4 6-8"/><path d="M14 6h6v6"/></svg></span></div>
+          <div class="summary-value" id="lowestPE">—</div>
+          <div class="summary-foot"><span class="accent" id="lowestPETicker">aguardando dados</span><span>entre as ações carregadas</span></div>
+        </article>
+        <article class="summary-card">
+          <div class="summary-top"><span>Maior DY em 12 meses</span><span class="summary-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3v18m5-13.5c0-1.7-2.2-3-5-3s-5 1.3-5 3 2 2.7 5 3.2 5 1.5 5 3.3-2.2 3-5 3-5-1.3-5-3"/></svg></span></div>
+          <div class="summary-value" id="topYield">—</div>
+          <div class="summary-foot"><span class="accent" id="topYieldTicker">—</span><span>proventos pagos / preço atual</span></div>
+        </article>
+        <article class="summary-card">
+          <div class="summary-top"><span>Menor preço unitário</span><span class="summary-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c0-1-1.3-1.8-3-1.8s-3 .8-3 1.8 1.2 1.6 3 1.9 3 1 3 2-1.3 1.8-3 1.8-3-.8-3-1.8M12 6v12"/></svg></span></div>
+          <div class="summary-value" id="lowestPrice">—</div>
+          <div class="summary-foot"><span class="accent" id="lowestPriceTicker">—</span><span>não indica ação barata</span></div>
+        </article>
+      </section>
+
+      <section class="panel history-panel" aria-labelledby="historyTitle">
+        <div class="panel-head history-heading">
+          <div>
+            <h2 class="panel-title" id="historyTitle">Quanto a empresa valia — e quanto vale agora?</h2>
+            <p class="panel-caption">Compare o valor de todas as ações da empresa, não só o preço de uma ação.</p>
+          </div>
+          <div class="history-controls">
+            <select class="history-select" id="historyTicker" aria-label="Empresa para comparar"></select>
+            <select class="history-select" id="historyYears" aria-label="Período histórico">
+              <option value="1">1 ano</option>
+              <option value="3" selected>3 anos</option>
+              <option value="5">5 anos</option>
+              <option value="10">10 anos</option>
+            </select>
+          </div>
+        </div>
+        <div class="history-comparison" id="historyComparison">
+          <div class="history-metric">
+            <div class="history-metric-label">A empresa valia</div>
+            <div class="history-metric-value" id="oldMarketCap">—</div>
+            <div class="history-metric-caption" id="oldMarketCapDate">Aguardando histórico</div>
+          </div>
+          <div class="history-arrow" aria-hidden="true">→</div>
+          <div class="history-metric">
+            <div class="history-metric-label">A empresa vale agora</div>
+            <div class="history-metric-value" id="currentMarketCap">—</div>
+            <div class="history-metric-caption" id="currentMarketCapDate">Última cotação recebida</div>
+          </div>
+          <div class="history-delta">
+            <strong id="marketCapDelta">—</strong>
+            <span id="marketCapDeltaLabel">variação no período</span>
+          </div>
+        </div>
+        <div class="history-chart-wrap" id="historyChartWrap">
+          <svg class="history-chart" id="marketCapChart" viewBox="0 0 760 190" preserveAspectRatio="none" role="img" aria-label="Evolução trimestral do valor de mercado"></svg>
+          <div class="history-empty" id="historyEmpty" hidden>Carregando histórico da empresa…</div>
+        </div>
+        <div class="history-price-comparison" id="sharePriceComparison">
+          <span>Preço por ação no início:</span><strong id="oldSharePrice">—</strong>
+          <span>· Agora:</span><strong id="currentSharePrice">—</strong>
+          <span class="history-price-change" id="sharePriceDelta">—</span>
+        </div>
+        <div class="history-note">Este valor é calculado somando o preço de todas as ações da empresa. Não confunda com o preço de uma ação. O histórico é trimestral; o valor atual pode mudar e os dados podem ter atraso.</div>
+      </section>
+
+      <section class="panel calculator-panel" aria-labelledby="calculatorTitle">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title" id="calculatorTitle">Calculadora de dividendos</h2>
+            <p class="panel-caption">Veja quanto a ação pagou e estime o valor para a quantidade que caberia no seu investimento.</p>
+          </div>
+        </div>
+        <div class="calculator-layout">
+          <div class="calculator-inputs">
+            <div>
+              <label class="calc-label" for="calcTicker">Ação</label>
+              <select class="calc-select" id="calcTicker" aria-label="Ação para calcular dividendos"></select>
+            </div>
+            <div>
+              <label class="calc-label" for="calcAmount">Valor a investir (R$)</label>
+              <input class="calc-number" id="calcAmount" type="number" min="0" step="100" value="10000" inputmode="decimal">
+            </div>
+            <p class="calc-price-hint" id="calcPriceHint">Aguardando preço e histórico de proventos.</p>
+          </div>
+          <div class="calculator-results" aria-live="polite">
+            <div class="calc-result">
+              <div class="calc-result-label">Ações inteiras estimadas</div>
+              <div class="calc-result-value" id="calcShares">—</div>
+            </div>
+            <div class="calc-result highlight">
+              <div class="calc-result-label">Dividendos e JCP pagos no último ano</div>
+              <div class="calc-result-value" id="calcAnnual">—</div>
+            </div>
+            <div class="calc-result">
+              <div class="calc-result-label">Média por mês (estimada)</div>
+              <div class="calc-result-value" id="calcMonthly">—</div>
+            </div>
+            <div class="calc-result">
+              <div class="calc-result-label">Percentual pago no último ano</div>
+              <div class="calc-result-value" id="calcYield">—</div>
+            </div>
+          </div>
+        </div>
+        <div class="calc-note" id="calcDisclaimer">Estimativa antes de impostos: usa dividendos e juros sobre capital próprio (JCP) pagos no último ano. A média mensal é só o total dividido por 12 — os pagamentos não chegam todo mês e podem mudar. JCP pode ter desconto de imposto.</div>
+      </section>
+
+      <section class="content-grid">
+        <article class="panel">
+          <div class="panel-head">
+            <div><h2 class="panel-title">Cotações acompanhadas</h2><p class="panel-caption">Último preço e variação informados pela fonte</p></div>
+          </div>
+          <div class="market-snapshot" id="marketSnapshot"><div class="snapshot-placeholder">Buscando cotações...</div></div>
+          <div class="chart-foot"><div class="legend"><span></span>Preços da API brapi.dev</div><div class="chart-illustrative" id="quoteTimestamp">—</div></div>
+        </article>
+        <article class="panel insight-panel">
+          <div class="panel-head"><div><h2 class="panel-title">Destaques do radar</h2><p class="panel-caption">Ordenados pelos dados disponíveis</p></div></div>
+          <div class="insight-content" id="insights"></div>
+        </article>
+      </section>
+
+      <section class="panel table-panel">
+        <div class="table-toolbar">
+          <div class="table-tabs" role="tablist" aria-label="Filtrar ativos">
+            <button class="table-tab active" data-table-view="all">Todas</button>
+            <button class="table-tab" data-table-view="multiple">Menores múltiplos</button>
+            <button class="table-tab" data-table-view="dividends">Maior DY</button>
+            <button class="table-tab" data-table-view="watchlist">Minha lista</button>
+          </div>
+          <div class="table-tools">
+            <form class="add-symbol-form" id="addSymbolForm">
+              <input class="search-input ticker-input" id="newTicker" type="text" maxlength="12" placeholder="Adicionar ticker" aria-label="Ticker para adicionar">
+              <button class="add-symbol-button" type="submit" aria-label="Adicionar ticker">+</button>
+            </form>
+            <label class="search-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
+              <input class="search-input" id="searchInput" type="search" placeholder="Buscar ação ou empresa" aria-label="Buscar ação ou empresa">
+            </label>
+            <select class="filter-select" id="priceFilter" aria-label="Filtrar por preço">
+              <option value="all">Qualquer preço</option><option value="20">Até R$ 20</option><option value="50">Até R$ 50</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr>
+              <th>Empresa / ticker</th>
+              <th><button data-sort="price" title="Ordenar por preço">Preço unitário ↕</button></th>
+              <th><button data-sort="change" title="Ordenar por variação">Variação ↕</button></th>
+              <th><button data-sort="pe" title="Ordenar pela relação entre preço e lucro">Preço/lucro ↕</button></th>
+              <th><button data-sort="pb" title="Ordenar pela relação entre preço e patrimônio">Preço/patrimônio ↕</button></th>
+              <th><button data-sort="dy" title="Ordenar pelo percentual pago em dividendos e JCP no último ano">Pago no último ano ↕</button></th>
+              <th>Setor</th><th aria-label="Adicionar à lista"></th>
+            </tr></thead>
+            <tbody id="stockRows"></tbody>
+          </table>
+        </div>
+        <div class="table-foot">
+          <span id="resultsLabel">Aguardando fonte de dados</span>
+          <span class="foot-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4m0 4h.01M10.3 3.9 2.8 17.2A2 2 0 0 0 4.5 20h15a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>Dados informativos, não são recomendação</span>
+        </div>
+      </section>
+      <div class="bottom-note">
+        <span>Preço/lucro e preço/patrimônio são apenas medidas de comparação. Os pagamentos do último ano não garantem dividendos futuros. Uma ação custar pouco não significa que a empresa esteja barata.</span>
+        <a id="footerCriteria">Critérios e metodologia</a>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="infoModal" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head"><h2 id="modalTitle">Conectar dados de mercado</h2><button class="modal-close" id="closeModal" aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+      <p id="modalIntro">O app consulta a API brapi.dev pelo servidor local.</p>
+      <div class="modal-callout"><strong>A chave fica apenas no servidor.</strong> Não a cole no HTML nem compartilhe o arquivo de configuração.</div>
+      <ul class="modal-list" id="modalSteps"></ul>
+      <button class="modal-ok" id="modalDone">Entendi</button>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
