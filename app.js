@@ -105,6 +105,7 @@
     const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
     return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" }).format(date);
   };
+  const hasLocalServer = location.hostname === "localhost" || location.hostname === "127.0.0.1";
 
   function setStatus(kind, title, message) {
     nodes.status.classList.toggle("online", kind === "online");
@@ -500,19 +501,23 @@
     try {
       const years = Number(nodes.historyYears.value || 3);
       let payload;
-      try {
-        const response = await fetch(`/api/history?symbol=${encodeURIComponent(ticker)}&years=${years}`, { cache: "no-store" });
-        if (response.ok) {
-          payload = await response.json();
-        } else if (response.status === 404) {
-          payload = await fetchPublicCompanyHistory(ticker, years);
-        } else {
-          const errorBody = await response.json().catch(() => ({}));
-          throw new Error(errorBody.error || `Falha ao consultar o histórico (${response.status}).`);
+      if (!hasLocalServer) {
+        payload = await fetchPublicCompanyHistory(ticker, years);
+      } else {
+        try {
+          const response = await fetch(`/api/history?symbol=${encodeURIComponent(ticker)}&years=${years}`, { cache: "no-store" });
+          if (response.ok) {
+            payload = await response.json();
+          } else if (response.status === 404) {
+            payload = await fetchPublicCompanyHistory(ticker, years);
+          } else {
+            const errorBody = await response.json().catch(() => ({}));
+            throw new Error(errorBody.error || `Falha ao consultar o histórico (${response.status}).`);
+          }
+        } catch (error) {
+          if (error instanceof TypeError) payload = await fetchPublicCompanyHistory(ticker, years);
+          else throw error;
         }
-      } catch (error) {
-        if (error instanceof TypeError) payload = await fetchPublicCompanyHistory(ticker, years);
-        else throw error;
       }
       if (requestId !== historyRequestId) return;
 
@@ -720,19 +725,23 @@
     try {
       const query = encodeURIComponent(symbols.join(","));
       let payload;
-      try {
-        const response = await fetch(`/api/market?symbols=${query}`, { cache: "no-store" });
-        if (response.ok) {
-          payload = await response.json();
-        } else if (response.status === 404) {
-          payload = await fetchPublicMarket(symbols);
-        } else {
-          const errorBody = await response.json().catch(() => ({}));
-          throw new Error(errorBody.error || `Falha ao consultar dados (${response.status}).`);
+      if (!hasLocalServer) {
+        payload = await fetchPublicMarket(symbols);
+      } else {
+        try {
+          const response = await fetch(`/api/market?symbols=${query}`, { cache: "no-store" });
+          if (response.ok) {
+            payload = await response.json();
+          } else if (response.status === 404) {
+            payload = await fetchPublicMarket(symbols);
+          } else {
+            const errorBody = await response.json().catch(() => ({}));
+            throw new Error(errorBody.error || `Falha ao consultar dados (${response.status}).`);
+          }
+        } catch (error) {
+          if (error instanceof TypeError) payload = await fetchPublicMarket(symbols);
+          else throw error;
         }
-      } catch (error) {
-        if (error instanceof TypeError) payload = await fetchPublicMarket(symbols);
-        else throw error;
       }
 
       authenticated = payload.authenticated === true;
