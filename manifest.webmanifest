@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "Radar B3 — Ações e Dividendos",
+  "short_name": "Radar B3",
+  "description": "Acompanhe ações brasileiras, veja quanto as empresas valem e calcule dividendos.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1017",
+  "theme_color": "#0b1017",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

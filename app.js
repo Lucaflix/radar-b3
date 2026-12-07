@@ -38,6 +38,7 @@
     historyEmpty: $("#historyEmpty"),
     calcTicker: $("#calcTicker"),
     calcAmount: $("#calcAmount"),
+    installButton: $("#installButton"),
     status: $("#marketState"),
     statusText: $("#marketStateText"),
     statusTitle: $("#statusTitle"),
@@ -71,6 +72,7 @@
   let autoRefreshTimer;
   let authenticated = false;
   let historyRequestId = 0;
+  let deferredInstallPrompt = null;
 
   const currency = value => Number.isFinite(value)
     ? value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
@@ -110,7 +112,8 @@
   function setStatus(kind, title, message) {
     nodes.status.classList.toggle("online", kind === "online");
     nodes.status.classList.toggle("offline", kind === "offline");
-    nodes.statusText.textContent = kind === "online" ? "Conectado" : kind === "offline" ? "Sem conexão" : "Atualizando";
+    nodes.status.classList.toggle("delayed", kind === "delayed");
+    nodes.statusText.textContent = kind === "online" ? "Conectado" : kind === "delayed" ? "Com atraso" : kind === "offline" ? "Sem conexão" : "Atualizando";
     nodes.statusTitle.textContent = title;
     nodes.statusMessage.textContent = message;
   }
@@ -593,13 +596,18 @@
 
   function showModal(type) {
     const connect = type === "connect";
-    $("#modalTitle").textContent = connect ? "Adicionar mais ações" : "Como ler os indicadores";
+    const install = type === "install";
+    $("#modalTitle").textContent = connect ? "Adicionar mais ações" : install ? "Instalar no celular" : "Como ler os indicadores";
     $("#modalIntro").textContent = connect
       ? "O app usa a API brapi.dev. Os quatro tickers iniciais funcionam para teste; outros podem exigir uma chave da API."
-      : "Estes números ajudam a comparar empresas, mas não garantem que uma ação esteja barata ou que vá pagar dividendos.";
+      : install
+        ? "Você pode colocar o Radar B3 na tela inicial e abri-lo como um app."
+        : "Estes números ajudam a comparar empresas, mas não garantem que uma ação esteja barata ou que vá pagar dividendos.";
     $(".modal-callout").innerHTML = connect
       ? "<strong>A chave é guardada só no servidor local.</strong> Não publique o arquivo brapi-config.json nem compartilhe sua chave."
-      : "<strong>Dados informativos, não recomendação.</strong> Cotações podem ter atraso e fundamentos podem estar incompletos.";
+      : install
+        ? "<strong>O site precisa de internet para atualizar os preços.</strong> A última consulta fica salva neste aparelho."
+        : "<strong>Dados informativos, não recomendação.</strong> Cotações podem ter atraso e alguns dados podem faltar.";
     nodes.modalSteps.replaceChildren();
     const steps = connect
       ? [
@@ -607,11 +615,17 @@
           ["2", "Copie brapi-config.example.json para brapi-config.json e coloque sua chave no campo apiKey."],
           ["3", "Reinicie o Radar B3. Digite o ticker no campo “Adicionar ticker”; a chave nunca é enviada ao navegador."]
         ]
-      : [
+      : install
+        ? [
+            ["1", "Android: abra o menu do navegador e escolha “Instalar app” ou “Adicionar à tela inicial”."],
+            ["2", "iPhone: no Safari, toque em Compartilhar e escolha “Adicionar à Tela de Início”."],
+            ["3", "O app guarda a última consulta, mas precisa de internet para receber preços novos."]
+          ]
+        : [
           ["1", "Preço/lucro compara o preço da ação com o lucro da empresa. Preço/patrimônio compara o preço com o valor dos bens e recursos da empresa."],
           ["2", "O percentual de pagamento soma dividendos e juros sobre capital próprio (JCP) pagos no último ano e compara com o preço atual. É histórico, não promessa."],
           ["3", "O preço de uma ação, sozinho, não mostra se a empresa está barata. O app não prevê o preço futuro nem recomenda compra."]
-        ];
+          ];
     for (const [number, text] of steps) {
       const item = document.createElement("li");
       const index = document.createElement("span");
@@ -744,6 +758,7 @@
         }
       }
 
+      try { localStorage.setItem("radar-b3-last-market", JSON.stringify(payload)); } catch {}
       authenticated = payload.authenticated === true;
       stocks = (payload.results || []).map(item => ({
         ...item,
@@ -763,21 +778,29 @@
         ? "Chave guardada no servidor local."
         : "Fonte pública; para outros tickers pode ser necessária uma chave.";
       if (payload.warnings?.length) {
-        setStatus("online", "Cotações recebidas; indicadores parciais.", payload.warnings.join(" "));
+        setStatus("delayed", "Dados com atraso; alguns números não chegaram.", payload.warnings.join(" "));
       } else if (missing.length) {
-        setStatus("online", "Fonte conectada; alguns tickers sem cotação.", `Sem dados para: ${missing.join(", ")}. Confira o ticker ou configure uma chave.`);
+        setStatus("delayed", "Dados com atraso; algumas ações não carregaram.", `Sem dados para: ${missing.join(", ")}. Confira o código da ação ou a chave.`);
       } else {
-        setStatus("online", "Cotações recebidas da brapi.dev.", `Os dados podem ter atraso. Horário da cotação informado pela fonte: ${marketDate}.`);
+        setStatus("delayed", "Cotações com atraso — não são ao vivo.", `A brapi atualiza conforme o plano. No gratuito, pode atrasar cerca de 30 minutos. Horário informado: ${marketDate}.`);
       }
       if (!silent) showToast("Dados de mercado atualizados.");
     } catch (error) {
-      setStatus("offline", "Não foi possível carregar os dados.", error.message || "Verifique a conexão e tente novamente.");
-      nodes.marketSnapshot.innerHTML = "";
-      const placeholder = document.createElement("div");
-      placeholder.className = "snapshot-placeholder";
-      placeholder.textContent = "Confira a conexão com a internet e tente novamente.";
-      nodes.marketSnapshot.append(placeholder);
-      if (!stocks.length) {
+      if (stocks.length) {
+        let lastSeen = "horário desconhecido";
+        try {
+          const cached = JSON.parse(localStorage.getItem("radar-b3-last-market") || "null");
+          if (cached?.receivedAt) lastSeen = dateTime(cached.receivedAt);
+        } catch {}
+        setStatus("offline", "Sem atualização. Mostrando a última consulta.", `${error.message || "Verifique a internet."} Última consulta: ${lastSeen}.`);
+        renderAll();
+      } else {
+        setStatus("offline", "Não foi possível carregar os dados.", error.message || "Verifique a conexão e tente novamente.");
+        nodes.marketSnapshot.innerHTML = "";
+        const placeholder = document.createElement("div");
+        placeholder.className = "snapshot-placeholder";
+        placeholder.textContent = "Confira a conexão com a internet e tente novamente.";
+        nodes.marketSnapshot.append(placeholder);
         nodes.rows.replaceChildren();
         const row = document.createElement("tr");
         const cell = document.createElement("td");
@@ -829,6 +852,47 @@
     try { localStorage.setItem("radar-b3-symbols", JSON.stringify(symbols)); } catch {}
   }
 
+  function restoreLastMarket() {
+    try {
+      const cached = JSON.parse(localStorage.getItem("radar-b3-last-market") || "null");
+      if (!Array.isArray(cached?.results) || !cached.results.length) return;
+      authenticated = cached.authenticated === true;
+      stocks = cached.results.map(item => ({
+        ...item,
+        company: COMPANY_INFO[item.ticker]?.company || item.company || item.ticker,
+        sector: COMPANY_INFO[item.ticker]?.sector || item.sector || "—"
+      }));
+      renderAll();
+      nodes.clock.textContent = `ÚLTIMA CONSULTA ${dateTime(cached.receivedAt)}`;
+      setStatus("loading", "Exibindo os últimos dados salvos.", "Tentando buscar preços atualizados.");
+      loadCompanyHistory();
+    } catch {}
+  }
+
+  function setupInstallButton() {
+    const alreadyInstalled = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    if (!nodes.installButton || alreadyInstalled) return;
+    nodes.installButton.hidden = false;
+    window.addEventListener("beforeinstallprompt", event => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+    });
+    nodes.installButton.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) {
+        showModal("install");
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      if (choice?.outcome === "accepted") showToast("Radar B3 instalado.");
+    });
+    window.addEventListener("appinstalled", () => {
+      nodes.installButton.hidden = true;
+      showToast("Radar B3 instalado.");
+    });
+  }
+
   document.querySelectorAll(".nav [data-view]").forEach(button => button.addEventListener("click", () => setView(button.dataset.view)));
   document.querySelectorAll("[data-table-view]").forEach(button => button.addEventListener("click", () => {
     tableView = button.dataset.tableView;
@@ -865,6 +929,11 @@
 
   try { localStorage.setItem("radar-b3-watchlist", JSON.stringify([...saved])); } catch {}
   tickersFromLocalStorage();
+  restoreLastMarket();
+  setupInstallButton();
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || hasLocalServer)) {
+    navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+  }
   loadMarket();
   autoRefreshTimer = setInterval(() => loadMarket({ silent: true }), 30 * 60 * 1000);
   window.addEventListener("beforeunload", () => clearInterval(autoRefreshTimer));

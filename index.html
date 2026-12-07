@@ -4,7 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1017">
-  <meta name="description" content="Acompanhe cotações e compare ações da B3 por valuation, proventos e preço por ação.">
+  <meta name="description" content="Acompanhe ações brasileiras, veja quanto as empresas valem e calcule dividendos.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Radar B3">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <title>Radar B3 — oportunidades com contexto</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -183,6 +190,7 @@
     .snapshot-placeholder { grid-column: 1 / -1; padding: 28px 8px; color: #8493a2; text-align: center; font-size: 11px; }
     .market-state.online .demo-dot { background: var(--green); box-shadow: 0 0 0 3px #70e1a118; }
     .market-state.offline .demo-dot { background: var(--red); box-shadow: 0 0 0 3px #ff8a8a18; }
+    .market-state.delayed .demo-dot { background: var(--amber); box-shadow: 0 0 0 3px #f3c87818; }
     .add-symbol-form { display: flex; gap: 4px; }
     .add-symbol-form .ticker-input { width: 118px; padding-left: 9px; text-transform: uppercase; }
     .add-symbol-button { width: 29px; height: 29px; flex: none; padding: 0; border: 1px solid #34503e; border-radius: 7px; background: #172920; color: #b9f1ce; cursor: pointer; font-size: 17px; line-height: 1; }
@@ -367,6 +375,9 @@
           <button class="connect-button" id="connectButton">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12h8M12 8l4 4-4 4"/><path d="M20 12a8 8 0 1 1-2.3-5.7"/></svg>
             <span class="connect-label">Atualizar cotações</span>
+          </button>
+          <button class="icon-button" id="installButton" hidden title="Instalar Radar B3" aria-label="Instalar Radar B3">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M12 7v7m-3-3 3 3 3-3M10 18h4"/></svg>
           </button>
         </div>
       </header>

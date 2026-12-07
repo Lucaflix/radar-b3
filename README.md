@@ -21,6 +21,13 @@ O painel consulta a API da **brapi.dev** pelo servidor local. Os quatro tickers 
 
 O GitHub Pages só publica páginas estáticas; ele não executa o `server.js`. A versão publicada consegue consultar os quatro tickers de teste diretamente na brapi.dev. Para usar outras ações com uma chave privada, é necessário manter o servidor num serviço próprio. **Nunca publique `brapi-config.json` nem coloque uma chave dentro de `app.js`.**
 
+## Instalar no celular
+
+- **Android:** abra o site no Chrome, toque no menu e escolha **Instalar app** ou **Adicionar à tela inicial**.
+- **iPhone:** abra no Safari, toque em **Compartilhar** e depois em **Adicionar à Tela de Início**.
+
+O app guarda a última consulta neste aparelho. Precisa de internet para buscar preços novos.
+
 ## Adicionar outros tickers
 
 1. Crie uma chave no painel da brapi.dev e confirme os limites e permissões do seu plano.
